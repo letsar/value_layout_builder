@@ -1,131 +1,97 @@
 # value_layout_builder
 
-[![Pub](https://img.shields.io/pub/v/value_layout_builder.svg)][pub]
+![A render object sends a value through the constraints to a builder][banner]
 
-A `LayoutBuilder` with an extra value. It's useful when you want to build a widget with a value computed during layout.
+[![Pub version](https://img.shields.io/pub/v/value_layout_builder?color=2A9D8F)][pub] [![Likes](https://img.shields.io/pub/likes/value_layout_builder?color=2A9D8F)][pub] [![Downloads](https://img.shields.io/pub/dm/value_layout_builder?color=2A9D8F)][pub] [![Sponsor](https://img.shields.io/badge/sponsor-%E2%9D%A4-E76F51)][sponsor]
 
-## Features
-* ValueLayoutBuilder - The RenderBox version.
-* SliverValueLayoutBuilder - The RenderSliver version.
+**A `LayoutBuilder` that also receives a value computed during layout.** It is a building block for package authors and for anyone who writes render objects.
 
-## Getting started
+`LayoutBuilder` gives you the constraints of the parent. With this package, your own render object can send any value along with them: a scroll percentage, a number of hidden children, a progress...
 
-In the `pubspec.yaml` of your flutter project, add the following dependency:
+It powers [flutter_sticky_header](https://pub.dev/packages/flutter_sticky_header), where a header knows how much of it is hidden, and [overflow_view](https://pub.dev/packages/overflow_view), where the indicator knows how many children are left.
 
-```yaml
-dependencies:
-  ...
-  value_layout_builder:
+## Installation
+
+```shell
+flutter pub add value_layout_builder
 ```
 
-In your library add the following import:
+## Pick the right widget
+
+| Widget | Constraints to send | Use it in |
+| --- | --- | --- |
+| `ValueLayoutBuilder<T>` | `BoxValueConstraints<T>` | A `RenderBox` |
+| `SliverValueLayoutBuilder<T>` | `SliverValueConstraints<T>` | A `RenderSliver` |
+
+## How to use it
+
+In this example, a box tells its child how much of the available width it takes.
+
+**1. Send the value.** In `performLayout`, wrap the constraints of the child with your value:
 
 ```dart
-import 'package:value_layout_builder/value_layout_builder.dart';
-```
-
-For help getting started with Flutter, view the online [documentation](https://flutter.io/).
-
-## Usage
-
-`ValueLayoutBuilder` and `SliverValueLayoutBuilder` will pair with a custom `RenderObject` which accepts a one of them as a child.
-
-For example it is used in [flutter_sticky_header][flutter_sticky_header] in order to know how much the header is hidden.
-
-
-The typical usage is to expose a builder in the parameter of your widget's constructor which takes a `BuildContext` and the value you want to get from layout, and to pass it from your custom `RenderObject`.
-
-The following code is a dumb example to show you how to use it:
-```dart
-class _Tester<T> extends SingleChildRenderObjectWidget {
-  const _Tester({
-    Key? key,
-    required this.value,
-    required Widget child,
-  }) : super(key: key, child: child);
-
-  final T value;
-
-  @override
-  _RenderTester<T> createRenderObject(BuildContext context) {
-    return _RenderTester<T>(value: value);
-  }
-
-  @override
-  void updateRenderObject(
-    BuildContext context,
-    _RenderTester<T> renderObject,
-  ) {
-    renderObject.value = value;
-  }
-}
-
-class _RenderTester<T> extends RenderBox
-    with RenderObjectWithChildMixin<RenderBox> {
-  _RenderTester({
-    required T value,
-  }) : _value = value;
-
-  T get value => _value;
-  T _value;
-  set value(T value) {
-    if (_value != value) {
-      _value = value;
-      markNeedsLayout();
-    }
-  }
-
+class RenderWidthRatio extends RenderProxyBox {
   @override
   void performLayout() {
-    // We create a specific constraints with the value we want to pass to the builder.
-    BoxValueConstraints<T> constraints = BoxValueConstraints<T>(
-      constraints: this.constraints,
-      value: value,
+    final ratio = constraints.maxWidth / 1000;
+    child!.layout(
+      BoxValueConstraints<double>(value: ratio, constraints: constraints),
+      parentUsesSize: true,
     );
-    child.layout(constraints);
-    size = constraints.biggest;
-  }
-
-  @override
-  void paint(PaintingContext context, Offset offset) {
-    context.paintChild(child, offset);
+    size = child!.size;
   }
 }
 ```
 
-We can then use `_Tester<T> ` like this:
+**2. Expose a builder.** Hide the `ValueLayoutBuilder` in your widget, so that its users only see a builder:
+
 ```dart
-_Tester<String>(
-  value: 'test',
-  child: ValueLayoutBuilder<String>(
-    builder: (context, constraints) {
-      // The constraints holds the String value.
-      final String value = constraints.value;
-      return Text(value);
-    },
-  ),
+class WidthRatio extends SingleChildRenderObjectWidget {
+  WidthRatio({
+    super.key,
+    required Widget Function(BuildContext context, double ratio) builder,
+  }) : super(
+          child: ValueLayoutBuilder<double>(
+            builder: (context, constraints) =>
+                builder(context, constraints.value),
+          ),
+        );
+
+  @override
+  RenderWidthRatio createRenderObject(BuildContext context) =>
+      RenderWidthRatio();
+}
+```
+
+**3. Use it.** The builder is called during layout, each time the value or the constraints change:
+
+```dart
+WidthRatio(
+  builder: (context, ratio) => Text('${(ratio * 100).round()}%'),
 )
 ```
 
-## Sponsoring
+A `ValueLayoutBuilder` only works below a render object that sends it a `BoxValueConstraints` of the same type.
 
-I'm working on my packages on my free-time, but I don't have as much time as I would. If this package or any other package I created is helping you, please consider to sponsor me. By doing so, I will prioritize your issues or your pull-requests before the others. 
+See the [API reference][api] and the [example app][example] for more.
 
-## Changelog
+## Support this package
 
-Please see the [Changelog][changelog] page to know what's recently changed.
+I'm [Romain](https://github.com/letsar), and I maintain this package in my free time. If it saves time for you or your company, you can [sponsor me on GitHub][sponsor] or [buy me a coffee][coffee]. It gives me more time to answer issues, review pull requests and keep up with new Flutter versions.
 
-## Contributions
+You may also like my other packages: [flutter_slidable](https://pub.dev/packages/flutter_slidable) (swipe actions for list items), [flutter_staggered_grid_view](https://pub.dev/packages/flutter_staggered_grid_view) (masonry, quilted and other grids), [flutter_sticky_header](https://pub.dev/packages/flutter_sticky_header) (sticky headers for slivers), [gap](https://pub.dev/packages/gap) (space between widgets), [overflow_view](https://pub.dev/packages/overflow_view) (show what fits, count the rest).
 
-Feel free to contribute to this project.
+## Contributing
 
-If you find a bug or want a feature, but don't know how to fix/implement it, please fill an [issue][issue].  
-If you fixed a bug or implemented a feature, please send a [pull request][pr].
+Found a bug or missing a feature? [Open an issue][issues]. [Pull requests][pulls] are welcome too. The [changelog][changelog] lists what is new in each version.
 
-<!--Links-->
-[pub]: https://pub.dartlang.org/packages/value_layout_builder
+<!-- Links -->
+[banner]: https://raw.githubusercontent.com/letsar/value_layout_builder/assets/banner.png
+[pub]: https://pub.dev/packages/value_layout_builder
+[api]: https://pub.dev/documentation/value_layout_builder/latest/
+[example]: https://github.com/letsar/value_layout_builder/tree/master/example
 [changelog]: https://github.com/letsar/value_layout_builder/blob/master/CHANGELOG.md
-[issue]: https://github.com/letsar/value_layout_builder/issues
-[pr]: https://github.com/letsar/value_layout_builder/pulls
-[flutter_sticky_header]: https://github.com/letsar/flutter_sticky_header/
-
+[issues]: https://github.com/letsar/value_layout_builder/issues
+[pulls]: https://github.com/letsar/value_layout_builder/pulls
+[sponsor]: https://github.com/sponsors/letsar
+[coffee]: https://www.buymeacoffee.com/romainrastel
