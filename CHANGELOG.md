@@ -1,3 +1,10 @@
+## 0.5.1
+### Fixed
+* `SliverValueLayoutBuilder` is laid out again when only the `precedingScrollExtent` or the `userScrollDirection` of its constraints changes. For example, a `SliverFillRemaining` inside it kept its previous size when a sliver before it changed its scroll extent.
+
+### Changed
+* New README.
+
 ## 0.5.0
 ### Changed
 * Flutter constraints

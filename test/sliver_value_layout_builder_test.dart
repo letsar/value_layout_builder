@@ -101,4 +101,46 @@ void main() {
 
     expect(logs, ['test', '42']);
   });
+
+  group('SliverValueConstraints are different when only', () {
+    const base = SliverConstraints(
+      axisDirection: AxisDirection.down,
+      growthDirection: GrowthDirection.forward,
+      userScrollDirection: ScrollDirection.idle,
+      scrollOffset: 0,
+      precedingScrollExtent: 100,
+      overlap: 0,
+      remainingPaintExtent: 500,
+      crossAxisExtent: 800,
+      crossAxisDirection: AxisDirection.right,
+      viewportMainAxisExtent: 600,
+      remainingCacheExtent: 750,
+      cacheOrigin: 0,
+    );
+    SliverValueConstraints<int> withValue(SliverConstraints constraints) =>
+        SliverValueConstraints<int>(value: 1, constraints: constraints);
+
+    test('nothing changes: they are equal', () {
+      expect(withValue(base), withValue(base));
+      expect(withValue(base).hashCode, withValue(base).hashCode);
+    });
+
+    test('precedingScrollExtent changes', () {
+      expect(
+        withValue(base),
+        isNot(withValue(base.copyWith(precedingScrollExtent: 300))),
+      );
+    });
+
+    test('userScrollDirection changes', () {
+      expect(
+        withValue(base),
+        isNot(
+          withValue(
+            base.copyWith(userScrollDirection: ScrollDirection.forward),
+          ),
+        ),
+      );
+    });
+  });
 }

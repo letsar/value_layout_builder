@@ -60,9 +60,6 @@ class ValueLayoutBuilder<T>
   }) : super(key: key, builder: builder);
 
   @override
-  ValueLayoutWidgetBuilder<T> get builder => super.builder;
-
-  @override
   _RenderValueLayoutBuilder<T> createRenderObject(BuildContext context) =>
       _RenderValueLayoutBuilder<T>();
 }
