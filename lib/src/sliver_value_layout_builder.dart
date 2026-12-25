@@ -36,7 +36,9 @@ class SliverValueConstraints<T> extends SliverConstraints {
     return other.value == value &&
         other.axisDirection == axisDirection &&
         other.growthDirection == growthDirection &&
+        other.userScrollDirection == userScrollDirection &&
         other.scrollOffset == scrollOffset &&
+        other.precedingScrollExtent == precedingScrollExtent &&
         other.overlap == overlap &&
         other.remainingPaintExtent == remainingPaintExtent &&
         other.crossAxisExtent == crossAxisExtent &&
@@ -51,7 +53,9 @@ class SliverValueConstraints<T> extends SliverConstraints {
     return Object.hash(
       axisDirection,
       growthDirection,
+      userScrollDirection,
       scrollOffset,
+      precedingScrollExtent,
       overlap,
       remainingPaintExtent,
       crossAxisExtent,
